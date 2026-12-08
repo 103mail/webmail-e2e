@@ -92,6 +92,32 @@ func (s *Stack) passTime(ctx context.Context, d time.Duration) error {
 	return os.Rename(tmp.Name(), path)
 }
 
+// composeFiles are the -f arguments for the compose files a Domain's
+// containers were started with, which compose records on each of them. A
+// container recreated with the same files keeps what they add, such as the
+// host-built binaries of docker-compose.dev.yml in webmail-deploy.
+func (s *Stack) composeFiles(ctx context.Context, domain string) ([]string, error) {
+	ids, err := s.containers(ctx, domain)
+	if err != nil {
+		return nil, err
+	}
+	out, err := exec.CommandContext(ctx, "docker", "inspect", "--format",
+		`{{index .Config.Labels "com.docker.compose.project.config_files"}}`, ids[0]).Output()
+	if err != nil {
+		return nil, fmt.Errorf("find the compose files of %s: %w", domain, err)
+	}
+	var args []string
+	for _, f := range strings.Split(strings.TrimSpace(string(out)), ",") {
+		if f != "" {
+			args = append(args, "-f", f)
+		}
+	}
+	if len(args) == 0 {
+		args = []string{"-f", filepath.Join(s.deployDir, "docker-compose.yml")}
+	}
+	return args, nil
+}
+
 // budgetVariable is the compose variable that sets a Domain's retry budget.
 func budgetVariable(domain string) string {
 	return "RETRY_BUDGET_" + regexp.MustCompile(`[^A-Z0-9]`).ReplaceAllString(strings.ToUpper(domain), "_")
@@ -118,8 +144,12 @@ func (s *Stack) setRetryBudget(ctx context.Context, domain, budget string) error
 	if worker == "" {
 		return fmt.Errorf("%s has no worker", domain)
 	}
-	cmd := exec.CommandContext(ctx, "docker", "compose", "-f", filepath.Join(s.deployDir, "docker-compose.yml"),
-		"up", "-d", "--no-deps", "--force-recreate", worker)
+	files, err := s.composeFiles(ctx, domain)
+	if err != nil {
+		return err
+	}
+	cmd := exec.CommandContext(ctx, "docker", append(append([]string{"compose"}, files...),
+		"up", "-d", "--no-deps", "--force-recreate", worker)...)
 	cmd.Env = append(os.Environ(), budgetVariable(domain)+"="+budget)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("recreate %s with a retry budget of %q: %w: %s", worker, budget, err, out)

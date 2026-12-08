@@ -127,8 +127,9 @@ only start and stop it (see "Runner"):
   descriptor cache and the rate limit. A story that relies on one says so in a `Given`.
   Taking a Domain down and the retry budget are built (`outage.go`): they stop
   and start the containers labelled with the Domain, and recreate its worker
-  with a shorter budget. Whatever a story changes is put back after it, even
-  when it fails. The clock is built too, as one clock for the whole stack: see
+  with a shorter budget. A container is recreated with the compose files it
+  was started with, so a stack in dev mode (`docker-compose.dev.yml`) stays
+  in it. Whatever a story changes is put back after it, even when it fails. The clock is built too, as one clock for the whole stack: see
   "Time" below. The descriptor cache is not built yet.
   A story can also change a Domain's federation config for its duration,
   through `FEDERATION_CONFIG_<DOMAIN>`: an allowlist, a smaller attachment

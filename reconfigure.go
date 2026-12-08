@@ -61,8 +61,11 @@ func (s *Stack) reconfigure(ctx context.Context, domain string, cfg map[string]a
 	if err != nil {
 		return err
 	}
-	args := append([]string{"compose", "-f", filepath.Join(s.deployDir, "docker-compose.yml"),
-		"up", "-d", "--no-deps", "--force-recreate"}, services...)
+	files, err := s.composeFiles(ctx, domain)
+	if err != nil {
+		return err
+	}
+	args := append(append(append([]string{"compose"}, files...), "up", "-d", "--no-deps", "--force-recreate"), services...)
 	cmd := exec.CommandContext(ctx, "docker", args...)
 	cmd.Env = append(os.Environ(), configVariable(domain)+"="+value)
 	if out, err := cmd.CombinedOutput(); err != nil {
