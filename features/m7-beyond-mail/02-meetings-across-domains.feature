@@ -1,4 +1,4 @@
-@M7 @wip @rfc-15
+@M7 @rfc-15
 Feature: People invite each other to meetings across Domains
   As people with accounts on different Domains
   We want a meeting to reach everyone invited, wherever their account is
