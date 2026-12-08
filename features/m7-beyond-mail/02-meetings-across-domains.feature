@@ -226,12 +226,12 @@ Feature: People invite each other to meetings across Domains
     Then within 3 minutes Bob has "Planning" on 18 November 2026 from 11:00 to 12:00
     # Revision 2 may reach example.com after revision 3. It is stored in its
     # place and does not move the meeting back.
-    And the history of "Planning" reads the same for everyone invited:
+    And within 30 seconds the history of "Planning" reads the same for everyone invited:
       | revision | status    | date             | from  | to    |
       | 1        | confirmed | 17 November 2026 | 10:00 | 11:00 |
       | 2        | confirmed | 17 November 2026 | 11:00 | 12:00 |
       | 3        | confirmed | 18 November 2026 | 11:00 | 12:00 |
-    And Bob sees Erin's answer to "Planning" as "yes"
+    And within 3 minutes Bob sees Erin's answer to "Planning" as "yes"
     And nobody has "Planning" twice
 
   @protocol @rfc-15.3 @rfc-15.5

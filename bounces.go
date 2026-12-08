@@ -12,7 +12,8 @@ import (
 )
 
 // bounce is a delivery failure as the sender reads it: a thread called
-// "Delivery failed: ..." whose message comes from the mailer daemon.
+// "Delivery failed: ...", or "Invitation failed: ..." for a meeting (RFC
+// 15.4), whose message comes from the mailer daemon.
 type bounce struct {
 	subject string
 	from    string
@@ -27,7 +28,8 @@ func (p *person) bounces(ctx context.Context, subject string) ([]bounce, error) 
 	}
 	var out []bounce
 	for _, t := range view {
-		if !strings.HasPrefix(t.Subject, "Delivery failed: ") || (subject != "" && t.Subject != subject) {
+		failure := strings.HasPrefix(t.Subject, "Delivery failed: ") || strings.HasPrefix(t.Subject, "Invitation failed: ")
+		if !failure || (subject != "" && t.Subject != subject) {
 			continue
 		}
 		messages, err := p.session.messages(ctx, t.ThreadID)

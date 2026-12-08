@@ -63,6 +63,7 @@ func (w *world) register(sc *godog.ScenarioContext) {
 	w.registerCatchUp(sc)
 	w.registerRateLimit(sc)
 	w.registerChat(sc)
+	w.registerCalendar(sc)
 
 	// Email checks look only at what was sent during this story.
 	sc.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
@@ -181,6 +182,10 @@ func (w *world) invites(ctx context.Context, who, list, owner, subject string) e
 	}
 	c, err := w.conversation(owner, subject)
 	if err != nil {
+		// The same phrase invites someone to a meeting (calendar.go).
+		if _, notMeeting := w.meetingNamed(subject); owner == "" && notMeeting == nil {
+			return w.inviteToMeeting(ctx, who, list, subject)
+		}
 		return err
 	}
 	t, err := p.find(ctx, c)

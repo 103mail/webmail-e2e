@@ -53,7 +53,7 @@ episodes of one series. Each name resolves to a fresh account per story.
 | `103mail.com` | Our Domain; becomes a Registrar in M5 | Alice, Ann, Arjen |
 | `example.com` | Independent peer | Bob, Carol, Chris |
 | `mail.acme.test` | Peer on a subdomain | Erin, Eddie |
-| `acme.test` | Separate Domain, parent of the one above | Pete |
+| `acme.test` | Separate Domain, parent of the one above; does not do calendar | Pete |
 | `registrar.test` | Second Registrar (M6) | Rita |
 | `peer.test` | Scripted peer the tests control; misbehaves on purpose | the test peer |
 | `gmail.test` | Ordinary email, no federation | Dave, Dana |
