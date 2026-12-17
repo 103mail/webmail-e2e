@@ -49,6 +49,8 @@ type taskItem struct {
 	IsDone       bool       `json:"isDone"`
 	DueDate      *string    `json:"dueDate"`
 	Steps        []taskStep `json:"steps"`
+	Categories   []string   `json:"categories"`
+	Assignee     *string    `json:"assignee"`
 	MyDay        *string    `json:"myDay"`
 	ChangedAt    string     `json:"changedAt"`
 }
@@ -157,6 +159,10 @@ func (w *world) registerTasks(sc *godog.ScenarioContext) {
 	sc.Step(`^within (\d+) seconds every member of "([^"]*)" sees the tasks (.+) in it$`, w.seeTasks)
 	sc.Step(`^within (\d+) seconds every member of "([^"]*)" sees "([^"]*)" and not "([^"]*)" in it$`, w.seeOneNotOther)
 	sc.Step(`^within (\d+) seconds every member of "([^"]*)" sees these tasks in it:$`, w.seeTaskTable)
+	sc.Step(`^(\w+) puts "([^"]*)" in "([^"]*)" in the categories (.+)$`, w.putsInCategories)
+	sc.Step(`^(\w+) assigns "([^"]*)" in "([^"]*)" to (\w+)$`, w.assignsTask)
+	sc.Step(`^(\w+) tries to assign "([^"]*)" in "([^"]*)" to (\w+)$`, w.triesToAssignTask)
+	sc.Step(`^that is refused with (\d+) "([^"]*)"$`, w.lastRefused)
 }
 
 var quotedTitle = regexp.MustCompile(`"([^"]*)"`)
@@ -548,6 +554,56 @@ func (w *world) givesSteps(ctx context.Context, who, title, name, list string) e
 	return err
 }
 
+func (w *world) putsInCategories(ctx context.Context, who, title, name, list string) error {
+	_, err := w.changeTaskAs(ctx, who, title, name, map[string]any{"categories": quotedNames(list)})
+	return err
+}
+
+func (w *world) assignsTask(ctx context.Context, who, title, name, to string) error {
+	other, err := w.person(to)
+	if err != nil {
+		return err
+	}
+	_, err = w.changeTaskAs(ctx, who, title, name, map[string]any{"assignee": other.address})
+	return err
+}
+
+// triesToAssignTask assigns a task to someone who may not be a member,
+// keeping the answer for lastRefused.
+func (w *world) triesToAssignTask(ctx context.Context, who, title, name, to string) error {
+	p, err := w.person(who)
+	if err != nil {
+		return err
+	}
+	other, err := w.person(to)
+	if err != nil {
+		return err
+	}
+	l, err := w.listNamed(name)
+	if err != nil {
+		return err
+	}
+	t, err := p.taskOf(ctx, l, title)
+	if err != nil {
+		return err
+	}
+	status, code, err := p.session.try(ctx, http.MethodPut, fmt.Sprintf("/api/v1/task/task/%d", t.TaskID),
+		map[string]any{"assignee": other.address})
+	w.listAttempts = append(w.listAttempts, listAttempt{who, status, code})
+	return err
+}
+
+func (w *world) lastRefused(status int, code string) error {
+	if len(w.listAttempts) == 0 {
+		return fmt.Errorf("the story made no attempt")
+	}
+	a := w.listAttempts[len(w.listAttempts)-1]
+	if a.status != status || a.code != code {
+		return fmt.Errorf("%s's attempt was answered %d %q, want %d %q", a.who, a.status, a.code, status, code)
+	}
+	return nil
+}
+
 func (w *world) renamesTask(ctx context.Context, who, title, name, to string) error {
 	l, err := w.changeTaskAs(ctx, who, title, name, map[string]any{"title": to})
 	if err == nil {
@@ -766,7 +822,8 @@ func (w *world) seeOneNotOther(ctx context.Context, seconds int, name, yes, no s
 }
 
 // seeTaskTable checks every member's view of a list against a table with a
-// task column and any of done, important, due and steps.
+// task column and any of done, important, due, steps, categories and
+// assigned to.
 func (w *world) seeTaskTable(ctx context.Context, seconds int, name string, table *godog.Table) error {
 	l, err := w.listNamed(name)
 	if err != nil {
@@ -789,14 +846,14 @@ func (w *world) seeTaskTable(ctx context.Context, seconds int, name string, tabl
 				errs = append(errs, fmt.Errorf("%s sees %d tasks in %q, want %d", p.name, len(tasks), name, len(rows)-1))
 			}
 			for _, row := range rows[1:] {
-				errs = append(errs, matchTask(p, tasks, header, row))
+				errs = append(errs, w.matchTask(p, tasks, header, row))
 			}
 		}
 		return errors.Join(errs...)
 	})
 }
 
-func matchTask(p *person, tasks []taskItem, header, row []string) error {
+func (w *world) matchTask(p *person, tasks []taskItem, header, row []string) error {
 	var title string
 	for i, column := range header {
 		if column == "task" {
@@ -834,6 +891,17 @@ func matchTask(p *person, tasks []taskItem, header, row []string) error {
 				titles = append(titles, s.Title)
 			}
 			got = strings.Join(titles, ", ")
+		case "categories":
+			got = strings.Join(t.Categories, ", ")
+		case "assigned to":
+			if t.Assignee != nil {
+				got = *t.Assignee
+				for name, other := range w.people {
+					if strings.EqualFold(other.address, *t.Assignee) {
+						got = name
+					}
+				}
+			}
 		default:
 			return fmt.Errorf("unknown column %q", column)
 		}
