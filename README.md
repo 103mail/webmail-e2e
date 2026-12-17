@@ -53,7 +53,7 @@ episodes of one series. Each name resolves to a fresh account per story.
 | `103mail.com` | Our Domain; becomes a Registrar in M5 | Alice, Ann, Arjen |
 | `example.com` | Independent peer | Bob, Carol, Chris |
 | `mail.acme.test` | Peer on a subdomain | Erin, Eddie |
-| `acme.test` | Separate Domain, parent of the one above; does not do calendar | Pete |
+| `acme.test` | Separate Domain, parent of the one above; does not do calendar or tasks | Pete |
 | `registrar.test` | Second Registrar (M6) | Rita |
 | `peer.test` | Scripted peer the tests control; misbehaves on purpose | the test peer |
 | `gmail.test` | Ordinary email, no federation | Dave, Dana |
@@ -87,11 +87,12 @@ features/
   m5-registrar/        reaching people with no federated home
   m6-multi-registrar/  several Registrars agreeing on one mailbox per person
   m7-beyond-mail/      chat and meetings between Domains, the specification for M7
+  m8-tasks/            task lists shared between Domains (RFC 16)
 ```
 
 | Tag | Meaning |
 | --- | --- |
-| `@M1` ... `@M7` | Milestone whose exit criterion includes this story |
+| `@M1` ... `@M8` | Milestone whose exit criterion includes this story |
 | `@protocol` | Part of the story acts as a raw federation peer |
 | `@outage` | Stops or restarts a Domain, or shortens the retry budget |
 | `@wip` | Agreed but not built yet; allowed to fail |
@@ -227,3 +228,8 @@ in the suite.
 | 8 Registrar | `m5-registrar/*`, `m6-multi-registrar/*` |
 | 9.5 Key rotation | `m1-basic/07-key-rotation-mid-conversation` |
 | 9.7, 9.10 Allowlist, rate limiting | `m1-basic/08-allowlists-and-rate-limits` |
+| 16.1 Tasks advertisement, unreachable members | `m8-tasks/01-shared-lists-across-domains` |
+| 16.2, 16.3 List and task envelopes | `m8-tasks/01-shared-lists-across-domains` |
+| 16.4 Concurrent changes, deleted is final | `m8-tasks/01-shared-lists-across-domains` |
+| 16.5, 16.6 Members, leaving, refusal, history | `m8-tasks/01-shared-lists-across-domains` |
+| 16.7 State that stays local (My Day) | `m8-tasks/01-shared-lists-across-domains` |

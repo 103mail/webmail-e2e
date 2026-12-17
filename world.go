@@ -48,6 +48,10 @@ type world struct {
 	// Domains nobody can be invited from (calendar.go).
 	meetings   []*meeting
 	noCalendar []string
+	// taskLists are the task lists shared in the story, and listAttempts
+	// the answers to changes someone tried to make to one (tasks.go).
+	taskLists    []*sharedList
+	listAttempts []listAttempt
 
 	// lastSend is how long the most recent "writes to" took to be accepted.
 	lastSend struct {
