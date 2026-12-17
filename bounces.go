@@ -28,7 +28,8 @@ func (p *person) bounces(ctx context.Context, subject string) ([]bounce, error) 
 	}
 	var out []bounce
 	for _, t := range view {
-		failure := strings.HasPrefix(t.Subject, "Delivery failed: ") || strings.HasPrefix(t.Subject, "Invitation failed: ")
+		failure := strings.HasPrefix(t.Subject, "Delivery failed: ") || strings.HasPrefix(t.Subject, "Invitation failed: ") ||
+			strings.HasPrefix(t.Subject, "Sharing failed: ")
 		if !failure || (subject != "" && t.Subject != subject) {
 			continue
 		}

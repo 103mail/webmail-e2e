@@ -64,6 +64,7 @@ func (w *world) register(sc *godog.ScenarioContext) {
 	w.registerRateLimit(sc)
 	w.registerChat(sc)
 	w.registerCalendar(sc)
+	w.registerTasks(sc)
 
 	// Email checks look only at what was sent during this story.
 	sc.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
